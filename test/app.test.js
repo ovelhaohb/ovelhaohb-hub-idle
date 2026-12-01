@@ -25,9 +25,9 @@ test('janela principal mantém isolamento e sandbox', () => {
 test('F5 recarrega sem cache com foco no hub ou no jogo', () => {
   const main = read('src/main.js');
   const renderer = read('src/renderer/app.js');
-  assert.match(main, /input\.key === 'F5'/);
+  assert.match(main, /reloadShortcut\(input/);
   assert.match(main, /contents\.reloadIgnoringCache\(\)/);
-  assert.match(renderer, /event\.key === 'F5'/);
+  assert.match(renderer, /onGameReloadRequest/);
   assert.match(renderer, /view\.reloadIgnoringCache\(\)/);
 });
 

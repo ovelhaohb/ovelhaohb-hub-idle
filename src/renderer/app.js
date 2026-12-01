@@ -226,7 +226,6 @@ function createWebview(game) {
   view.addEventListener('dom-ready', () => {
     const latestGame = currentGame(game.id);
     try { view.setAudioMuted(Boolean(latestGame?.muted)); } catch {}
-    try { view.setBackgroundThrottling(latestGame?.keepActive === false); } catch {}
     try { view.setZoomFactor(latestGame?.zoomFactor || 1); } catch {}
     // Drakoria now provides its own asynchronous preset dialog. Let the game
     // handle it directly so clicks and confirmation reach the same form.
@@ -793,17 +792,6 @@ document.addEventListener('click', (event) => {
 });
 
 document.addEventListener('keydown', (event) => {
-  const shortcut = state.settings.hardReloadShortcut || 'both';
-  const hardReload = (event.key === 'F5' && ['F5', 'both'].includes(shortcut)) ||
-    (event.ctrlKey && event.shiftKey && String(event.key).toLowerCase() === 'r' && ['Ctrl+Shift+R', 'both'].includes(shortcut));
-  if (hardReload && !event.repeat) {
-    event.preventDefault();
-    const view = currentView();
-    if (view) {
-      view.reloadIgnoringCache();
-      showToast('Atualizando o jogo sem cache…');
-    }
-  }
   const switchDirection = event.ctrlKey && !event.alt && !event.meta
     ? (event.key === 'Tab' ? (event.shiftKey ? -1 : 1) : (event.key === 'PageDown' ? 1 : (event.key === 'PageUp' ? -1 : 0)))
     : 0;
@@ -841,5 +829,11 @@ document.addEventListener('keydown', (event) => {
     showToast(`Navegação externa bloqueada${game ? ` em ${game.name}` : ''}`);
   });
   window.drakoria.onGameSwitchRequest(({ direction }) => switchGame(direction));
+  window.drakoria.onGameReloadRequest(({ mode }) => {
+    const view = currentView();
+    if (!view) return;
+    if (mode === 'hard') view.reloadIgnoringCache();
+    else if (mode === 'normal') view.reload();
+  });
   window.drakoria.checkForUpdates().then(showUpdateStatus).catch(() => {});
 })();

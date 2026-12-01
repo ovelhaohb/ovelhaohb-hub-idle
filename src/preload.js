@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('drakoria', {
   onUpdateStatus: (callback) => ipcRenderer.on('updates:status', (_event, status) => callback(status)),
   onNavigationBlocked: (callback) => ipcRenderer.on('navigation:blocked', (_event, value) => callback(value)),
   onGameSwitchRequest: (callback) => ipcRenderer.on('games:switch-request', (_event, value) => callback(value)),
+  onGameReloadRequest: (callback) => ipcRenderer.on('games:reload-request', (_event, value) => callback(value)),
   listGames: () => ipcRenderer.invoke('games:list'),
   listGroups: () => ipcRenderer.invoke('groups:list'),
   saveGroup: (group) => ipcRenderer.invoke('groups:save', group),

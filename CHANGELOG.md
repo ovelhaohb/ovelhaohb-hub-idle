@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 1.3.4 — 2026-12-01
+
+- Corrigida a atualização por Ctrl+R, F5 e Ctrl+Shift+R para atuar no jogo selecionado sem recarregar todo o hub.
+- Mantida a configuração de atividade em segundo plano no processo de cada jogo.
+- Limitação conhecida: alguns jogos podem interpretar a janela minimizada como oculta e ficar offline; o problema continua em investigação.
+
 ## 1.3.3 — 2026-11-12
 
 - Aviso de atualização em destaque, com opções para baixar e instalar.

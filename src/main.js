@@ -6,6 +6,7 @@ const { autoUpdater } = require('electron-updater');
 const { PostHog } = require('posthog-node');
 const { encryptBackup, decryptBackup } = require('./lib/portable-backup');
 const { attachGameNavigation } = require('./lib/game-navigation');
+const { reloadShortcut } = require('./lib/reload-shortcut');
 
 // A chave de projeto do PostHog é destinada à coleta de eventos e é segura para
 // aplicativos públicos. Chaves pessoais e chaves secretas nunca são usadas aqui.
@@ -833,6 +834,14 @@ function createWindow() {
     }
   });
 
+  // Não deixe o menu padrão do Electron recarregar a janela que contém todos os jogos.
+  mainWindow.webContents.on('before-input-event', (event, input) => {
+    const mode = reloadShortcut(input, readSettings().hardReloadShortcut);
+    if (!mode) return;
+    event.preventDefault();
+    if (mode !== 'blocked') mainWindow.webContents.send('games:reload-request', { mode });
+  });
+
   // Modo opcional para testes visuais automatizados da interface.
   if (process.env.DRAKORIA_CAPTURE) {
     mainWindow.webContents.once('did-finish-load', async () => {
@@ -875,6 +884,7 @@ function createWindow() {
 
   mainWindow.webContents.on('did-attach-webview', (_event, contents) => {
     const gameId = String(contents.getLastWebPreferences().partition || '').replace(/^persist:game-/, '');
+    contents.setBackgroundThrottling(false);
     contents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
       if (!isMainFrame) return;
       const game = readGames().find((entry) => entry.id === gameId);
@@ -893,12 +903,11 @@ function createWindow() {
         mainWindow.webContents.send('games:switch-request', { direction: switchDirection });
         return;
       }
-      const shortcut = readSettings().hardReloadShortcut;
-      const isF5 = input.key === 'F5' && ['F5', 'both'].includes(shortcut);
-      const isCtrlShiftR = input.control && input.shift && String(input.key).toLowerCase() === 'r' && ['Ctrl+Shift+R', 'both'].includes(shortcut);
-      if (input.type !== 'keyDown' || (!isF5 && !isCtrlShiftR) || input.isAutoRepeat) return;
+      const mode = reloadShortcut(input, readSettings().hardReloadShortcut);
+      if (!mode) return;
       event.preventDefault();
-      contents.reloadIgnoringCache();
+      if (mode === 'hard') contents.reloadIgnoringCache();
+      else if (mode === 'normal') contents.reload();
     });
     attachGameNavigation(contents, {
       getGame: () => readGames().find((entry) => entry.id === gameId),
