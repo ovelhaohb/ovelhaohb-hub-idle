@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 1.3.5 — 2026-12-01
+
+- Sugestão de acesso salvo junto aos campos de login reconhecidos, com preenchimento ao selecionar o usuário.
+- A sugestão usa as credenciais salvas do jogo e somente aparece na origem cadastrada.
+- O botão Login continua disponível para atualizar e copiar os dados salvos.
+- Limitação conhecida: alguns jogos podem ficar offline ao minimizar; a investigação continua.
+
 ## 1.3.4 — 2026-12-01
 
 - Corrigida a atualização por Ctrl+R, F5 e Ctrl+Shift+R para atuar no jogo selecionado sem recarregar todo o hub.

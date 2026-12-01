@@ -4,6 +4,7 @@ const path = require('path');
 const files = [
   'src/main.js',
   'src/preload.js',
+  'src/game-preload.js',
   'src/renderer/app.js',
   'src/lib/portable-backup.js',
   'src/lib/game-navigation.js',

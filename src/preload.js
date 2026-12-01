@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('drakoria', {
   saveGroup: (group) => ipcRenderer.invoke('groups:save', group),
   deleteGroup: (id) => ipcRenderer.invoke('groups:delete', id),
   getCredentials: (id) => ipcRenderer.invoke('games:credentials', id),
+  getLoginName: (id) => ipcRenderer.invoke('games:login-name', id),
   saveGame: (game) => ipcRenderer.invoke('games:save', game),
   deleteGame: (id, clearSession = false) => ipcRenderer.invoke('games:delete', id, clearSession),
   openExternal: (url) => ipcRenderer.invoke('external:open', url),

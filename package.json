@@ -1,6 +1,6 @@
 {
   "name": "idlehub",
-  "version": "1.3.4",
+  "version": "1.3.5",
   "description": "IdleHub by ovelhaohb — hub desktop para centralizar e acompanhar jogos idle de navegador.",
   "main": "src/main.js",
   "author": "OvelhaoHb",

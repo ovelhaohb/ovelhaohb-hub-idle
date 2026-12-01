@@ -179,6 +179,33 @@ function sameOrigin(first, second) {
   try { return new URL(first).origin === new URL(second).origin; } catch { return false; }
 }
 
+let loginSuggestionRequest = 0;
+let suggestedGameId = null;
+function hideLoginSuggestion() {
+  loginSuggestionRequest++;
+  suggestedGameId = null;
+  $('#loginSuggestion').classList.add('hidden');
+}
+
+async function showLoginSuggestion(game, view, rect) {
+  const request = ++loginSuggestionRequest;
+  if (!game?.hasCredentials || state.activeId !== game.id || !sameOrigin(view.getURL(), game.url)) return hideLoginSuggestion();
+  if (!rect || ![rect.left, rect.bottom, rect.width].every(Number.isFinite)) return hideLoginSuggestion();
+  let username;
+  try { username = await window.drakoria.getLoginName(game.id); } catch { return hideLoginSuggestion(); }
+  if (request !== loginSuggestionRequest || state.activeId !== game.id || !view.isConnected || !sameOrigin(view.getURL(), game.url)) return;
+  const bounds = view.getBoundingClientRect();
+  const zoom = view.getZoomFactor();
+  const popup = $('#loginSuggestion');
+  $('#suggestedUsername').textContent = username || 'Acesso salvo';
+  const left = Math.max(10, Math.min(window.innerWidth - 270, bounds.left + rect.left * zoom));
+  const top = Math.max(10, Math.min(window.innerHeight - 80, bounds.top + rect.bottom * zoom + 4));
+  popup.style.left = `${left}px`;
+  popup.style.top = `${top}px`;
+  suggestedGameId = game.id;
+  popup.classList.remove('hidden');
+}
+
 async function fillGameCredentials(game, view = currentView()) {
   if (!game || !view || !game.hasCredentials) return false;
   const url = view.getURL();
@@ -222,6 +249,11 @@ function createWebview(game) {
   view.setAttribute('partition', `persist:game-${game.id}`);
   view.setAttribute('allowpopups', '');
   view.setAttribute('webpreferences', 'backgroundThrottling=no, spellcheck=no');
+  view.addEventListener('ipc-message', (event) => {
+    if (event.channel === 'login:focus') void showLoginSuggestion(currentGame(game.id), view, event.args[0]);
+    if (event.channel === 'login:hide') hideLoginSuggestion();
+    if (event.channel === 'login:filled') showToast(event.args[0] ? 'Credenciais preenchidas' : 'Não foi possível preencher este formulário');
+  });
   applyGameDisplayMode(view, game);
   view.addEventListener('dom-ready', () => {
     const latestGame = currentGame(game.id);
@@ -243,7 +275,7 @@ function createWebview(game) {
     }).catch(() => {});
   });
   view.src = game.url;
-  view.addEventListener('did-start-loading', () => { setGameStatus(game.id, 'loading'); if (state.activeId === game.id) setLoading(true); });
+  view.addEventListener('did-start-loading', () => { hideLoginSuggestion(); setGameStatus(game.id, 'loading'); if (state.activeId === game.id) setLoading(true); });
   view.addEventListener('did-stop-loading', async () => {
     setGameStatus(game.id, 'online');
     if (state.activeId !== game.id) return;
@@ -292,6 +324,7 @@ function updateAddress(view) {
 function openGame(id) {
   const game = state.games.find((entry) => entry.id === id);
   if (!game) return;
+  hideLoginSuggestion();
   state.activeId = id;
   setSidebarCollapsed(true);
   els.welcome.classList.add('hidden');
@@ -730,6 +763,19 @@ $('#favorite').addEventListener('click', async () => {
   } catch { showToast('Não foi possível atualizar o favorito'); }
 });
 $('#external').addEventListener('click', () => { const view = currentView(); if (view) window.drakoria.openExternal(view.getURL()); });
+$('#useSavedLogin').addEventListener('mousedown', (event) => event.preventDefault());
+$('#useSavedLogin').addEventListener('click', async () => {
+  const game = currentGame(suggestedGameId);
+  const view = currentView();
+  if (!game || !view || state.activeId !== game.id || !sameOrigin(view.getURL(), game.url)) return hideLoginSuggestion();
+  const origin = new URL(view.getURL()).origin;
+  hideLoginSuggestion();
+  try {
+    const credentials = await window.drakoria.getCredentials(game.id);
+    if (state.activeId !== game.id || !view.isConnected || !sameOrigin(view.getURL(), game.url) || new URL(view.getURL()).origin !== origin) return;
+    view.send('login:fill', { ...credentials, origin });
+  } catch { showToast('Não foi possível acessar as credenciais'); }
+});
 $('#credentials').addEventListener('click', showCredentials);
 $('#fillNow').addEventListener('click', async () => {
   const game = activeGame();
@@ -789,7 +835,10 @@ $('#deleteGame').addEventListener('click', async () => {
 
 document.addEventListener('click', (event) => {
   if (!els.popover.classList.contains('hidden') && !els.popover.contains(event.target) && !$('#credentials').contains(event.target)) els.popover.classList.add('hidden');
+  if (!$('#loginSuggestion').contains(event.target)) hideLoginSuggestion();
 });
+
+window.addEventListener('resize', hideLoginSuggestion);
 
 document.addEventListener('keydown', (event) => {
   const switchDirection = event.ctrlKey && !event.alt && !event.meta

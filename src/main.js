@@ -676,6 +676,13 @@ function registerIpc() {
     return { username: decrypt(game.username), password: decrypt(game.password) };
   });
 
+  ipcMain.handle('games:login-name', (event, rawId) => {
+    assertHubSender(event);
+    const game = readGames().find((entry) => entry.id === normalizeId(rawId));
+    if (!game) throw new Error('Jogo não encontrado.');
+    return decrypt(game.username);
+  });
+
   ipcMain.handle('reminders:list', (event) => {
     assertHubSender(event);
     return readReminders();
@@ -873,7 +880,7 @@ function createWindow() {
   }
 
   mainWindow.webContents.on('will-attach-webview', (_event, webPreferences, params) => {
-    delete webPreferences.preload;
+    webPreferences.preload = path.join(__dirname, 'game-preload.js');
     webPreferences.nodeIntegration = false;
     webPreferences.contextIsolation = true;
     webPreferences.sandbox = true;
