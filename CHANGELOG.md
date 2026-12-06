@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 1.3.6 — 2026-12-05
+
+- Barra de endereço editável para navegar para links HTTP e HTTPS na aba ativa.
+- Limpeza de cache na primeira abertura desta versão e botão para limpar novamente, preservando cookies e logins.
+- Limitação conhecida: alguns jogos podem ficar offline ao minimizar; a investigação continua.
+
 ## 1.3.5 — 2026-12-01
 
 - Sugestão de acesso salvo junto aos campos de login reconhecidos, com preenchimento ao selecionar o usuário.

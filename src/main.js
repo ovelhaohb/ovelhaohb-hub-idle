@@ -326,22 +326,25 @@ function writeCompanion(data) {
   fs.renameSync(temporary, target);
 }
 
-async function maintainCaches() {
-  const marker = path.join(app.getPath('userData'), 'cache-maintenance.json');
-  const week = 7 * 24 * 60 * 60 * 1000;
-  let lastCleanup = 0;
-  try {
-    lastCleanup = JSON.parse(fs.readFileSync(marker, 'utf8')).lastCleanup || 0;
-  } catch {}
-
-  if (Date.now() - lastCleanup < week) return;
-
-  const partitions = readGames().map((game) => `persist:game-${game.id}`);
-  await Promise.allSettled([
+async function clearBrowserCaches() {
+  const partitions = [...new Set(readGames().map((game) => `persist:game-${game.id}`))];
+  await Promise.all([
     session.defaultSession.clearCache(),
     ...partitions.map((partition) => session.fromPartition(partition).clearCache())
   ]);
-  fs.writeFileSync(marker, JSON.stringify({ lastCleanup: Date.now() }), 'utf8');
+}
+
+async function maintainCaches() {
+  const marker = path.join(app.getPath('userData'), 'cache-maintenance.json');
+  const week = 7 * 24 * 60 * 60 * 1000;
+  let maintenance = {};
+  try {
+    maintenance = JSON.parse(fs.readFileSync(marker, 'utf8'));
+  } catch {}
+
+  if (maintenance.cacheRevision === 1 && Date.now() - (maintenance.lastCleanup || 0) < week) return;
+  await clearBrowserCaches();
+  fs.writeFileSync(marker, JSON.stringify({ lastCleanup: Date.now(), cacheRevision: 1 }), 'utf8');
 }
 
 function encrypt(value = '') {
@@ -569,6 +572,12 @@ function registerIpc() {
     const settings = writeSettings(input);
     await applyAnalyticsPreference(settings.analyticsEnabled);
     return settings;
+  });
+
+  ipcMain.handle('cache:clear', async (event) => {
+    assertHubSender(event);
+    await clearBrowserCaches();
+    return true;
   });
 
   ipcMain.handle('updates:check', (event) => {
@@ -971,10 +980,10 @@ function createTray() {
   tray.on('double-click', showWindow);
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   initializeAnalytics();
   registerIpc();
-  maintainCaches().catch(() => {});
+  await maintainCaches().catch(() => {});
   createWindow();
   createTray();
   scheduleReminders();

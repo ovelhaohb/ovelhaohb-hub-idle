@@ -317,8 +317,9 @@ function createWebview(game) {
   return view;
 }
 
-function updateAddress(view) {
-  try { els.address.textContent = view.getURL() || activeGame()?.url || ''; } catch { els.address.textContent = activeGame()?.url || ''; }
+function updateAddress(view, force = false) {
+  if (!force && document.activeElement === els.address) return;
+  try { els.address.value = view.getURL() || activeGame()?.url || ''; } catch { els.address.value = activeGame()?.url || ''; }
 }
 
 function openGame(id) {
@@ -339,7 +340,7 @@ function openGame(id) {
     els.stack.classList.add('split');
   }
   requestAnimationFrame(() => view.focus());
-  updateAddress(view);
+  updateAddress(view, true);
   updateMuteButton();
   updateFavoriteButton();
   updateZoomControls();
@@ -731,6 +732,40 @@ $('#notesForm').addEventListener('submit', async (event) => {
 $('#back').addEventListener('click', () => { const view = currentView(); if (view?.canGoBack()) view.goBack(); });
 $('#forward').addEventListener('click', () => { const view = currentView(); if (view?.canGoForward()) view.goForward(); });
 $('#reload').addEventListener('click', () => currentView()?.reload());
+$('#clearCache').addEventListener('click', async () => {
+  const button = $('#clearCache');
+  button.disabled = true;
+  try {
+    await window.drakoria.clearCache();
+    showToast('Cache limpo; logins e sessões preservados');
+    currentView()?.reloadIgnoringCache();
+  } catch {
+    showToast('Não foi possível limpar o cache');
+  } finally {
+    button.disabled = false;
+  }
+});
+els.address.addEventListener('focus', () => els.address.select());
+els.address.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') { updateAddress(currentView(), true); els.address.blur(); return; }
+  if (event.key !== 'Enter') return;
+  event.preventDefault();
+  const view = currentView();
+  if (!view) return;
+  try {
+    const input = els.address.value.trim();
+    if (!input || /\s/.test(input) || input.includes('://') && !/^https?:\/\//i.test(input)) throw new Error('Endereço inválido');
+    const url = new URL(/^https?:\/\//i.test(input) ? input : `https://${input}`);
+    if (!['http:', 'https:'].includes(url.protocol) || !url.hostname || url.username || url.password) throw new Error('Endereço inválido');
+    els.address.value = url.toString();
+    view.loadURL(url.toString()).catch(() => showToast('Não foi possível abrir o endereço'));
+    els.address.blur();
+    view.focus();
+  } catch {
+    showToast('Digite um endereço HTTP ou HTTPS válido');
+  }
+});
+els.address.addEventListener('blur', () => { const view = currentView(); if (view) updateAddress(view, true); });
 $('#zoomOut').addEventListener('click', () => changeZoom(-0.1));
 $('#zoomIn').addEventListener('click', () => changeZoom(0.1));
 $('#zoomReset').addEventListener('click', () => changeZoom(0, true));
